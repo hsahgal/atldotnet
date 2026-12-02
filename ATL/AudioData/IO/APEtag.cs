@@ -48,34 +48,71 @@ namespace ATL.AudioData.IO
          *      - Disc number : "disc", "discnumber" frames
          *      - Album Artist : "albumartist", "album artist" frames
          */
-        private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>(StringComparer.InvariantCultureIgnoreCase)
+        private static readonly IDictionary<string, Field> inputFrameMapping = new Dictionary<string, Field>(StringComparer.InvariantCultureIgnoreCase)
         {
-            { "TITLE", Field.TITLE },
-            { "ARTIST", Field.ARTIST },
-            { "ALBUM", Field.ALBUM },
-            { "TRACK", Field.TRACK_NUMBER_TOTAL },
-            { "YEAR", Field.RECORDING_DATE_OR_YEAR },
-            { "GENRE", Field.GENRE },
-            { "COMMENT", Field.COMMENT },
-            { "COPYRIGHT", Field.COPYRIGHT },
-            { "COMPOSER", Field.COMPOSER },
-            { "RATING", Field.RATING },
-            { "PREFERENCE", Field.RATING },
-            { "DISCNUMBER", Field.DISC_NUMBER_TOTAL },
-            { "DISC", Field.DISC_NUMBER_TOTAL },
-            { "ALBUMARTIST", Field.ALBUM_ARTIST },
-            { "ALBUM ARTIST", Field.ALBUM_ARTIST },
-            { "CONDUCTOR", Field.CONDUCTOR },
-            { "LYRICS", Field.LYRICS_UNSYNCH },
-            { "PUBLISHER", Field.PUBLISHER },
-            { "BPM", Field.BPM },
-            { "ENCODEDBY", Field.ENCODED_BY },
-            { "LANGUAGE", Field.LANGUAGE },
-            { "ISRC", Field.ISRC },
-            { "CATALOGNUMBER", Field.CATALOG_NUMBER },
-            { "LYRICIST", Field.LYRICIST },
+            ["Album Artist"] = Field.ALBUM_ARTIST, 
+            ["AlbumArtist"] = Field.ALBUM_ARTIST, 
+            ["Album"] = Field.ALBUM, 
+            ["Albumartistsort"] = Field.SORT_ALBUM_ARTIST, 
+            ["Albumsort"] = Field.SORT_ALBUM, 
+            ["Artist"] = Field.ARTIST, 
+            ["Artistsort"] = Field.SORT_ARTIST, 
+            ["BPM"] = Field.BPM, 
+            ["CatalogNumber"] = Field.CATALOG_NUMBER, 
+            ["Comment"] = Field.COMMENT, 
+            ["Composer"] = Field.COMPOSER, 
+            ["Conductor"] = Field.CONDUCTOR, 
+            ["Copyright"] = Field.COPYRIGHT, 
+            ["Disc"] = Field.DISC_NUMBER_TOTAL, 
+            ["DiscNumber"] = Field.DISC_NUMBER_TOTAL, 
+            ["EncodedBy"] = Field.ENCODED_BY, 
+            ["Genre"] = Field.GENRE, 
+            ["Grouping"] = Field.GROUP, 
+            ["ISRC"] = Field.ISRC, 
+            ["Language"] = Field.LANGUAGE, 
+            ["Lyricist"] = Field.LYRICIST, 
+            ["Lyrics"] = Field.LYRICS_UNSYNCH, 
+            ["Original Artist"] = Field.ORIGINAL_ARTIST, 
+            ["OriginalArtist"] = Field.ORIGINAL_ARTIST, 
+            ["Title"] = Field.TITLE, 
+            ["Titlesort"] = Field.SORT_TITLE, 
+            ["Track"] = Field.TRACK_NUMBER_TOTAL, 
+            ["Year"] = Field.RECORDING_DATE_OR_YEAR, 
+            ["PREFERENCE"] = Field.RATING ,
+            ["RATING"] = Field.RATING,
+            ["PUBLISHER"] = Field.PUBLISHER,
         };
 
+        private static readonly Dictionary<Field, string> outputFreameMapping = new Dictionary<Field, string>()
+        {
+            [Field.ALBUM_ARTIST] = "Album Artist",
+            [Field.ALBUM] = "Album",
+            [Field.SORT_ALBUM_ARTIST] = "Albumartistsort",
+            [Field.SORT_ALBUM] = "Albumsort",
+            [Field.ARTIST] = "Artist",
+            [Field.SORT_ARTIST] = "Artistsort",
+            [Field.BPM] = "BPM",
+            [Field.CATALOG_NUMBER] = "CatalogNumber",
+            [Field.COMMENT] = "Comment",
+            [Field.COMPOSER] = "Composer",
+            [Field.CONDUCTOR] = "Conductor",
+            [Field.COPYRIGHT] = "Copyright",
+            [Field.DISC_NUMBER_TOTAL] = "Disc",
+            [Field.ENCODED_BY] = "EncodedBy",
+            [Field.GENRE] = "Genre",
+            [Field.GROUP] = "Grouping",
+            [Field.ISRC] = "ISRC",
+            [Field.LANGUAGE] = "Language",
+            [Field.LYRICIST] = "Lyricist",
+            [Field.LYRICS_UNSYNCH] = "Lyrics",
+            [Field.ORIGINAL_ARTIST] = "Original Artist",
+            [Field.TITLE] = "Title",
+            [Field.SORT_TITLE] = "Titlesort",
+            [Field.TRACK_NUMBER_TOTAL] = "Track",
+            [Field.RECORDING_DATE_OR_YEAR] = "Year",
+            [Field.RATING] = "RATING",
+            [Field.PUBLISHER] = "PUBLISHER",
+        };
         // Mix of classic APE mapping and its variations
         private static readonly IDictionary<string, PictureInfo.PIC_TYPE> picMapping = new Dictionary<string, PictureInfo.PIC_TYPE>(StringComparer.OrdinalIgnoreCase)
         {
@@ -192,7 +229,7 @@ namespace ATL.AudioData.IO
             ID = ID.Replace("\0", "");
 
             // Finds the ATL field identifier according to the APE version
-            if (frameMapping.TryGetValue(ID, out var value)) supportedMetaId = value;
+            if (inputFrameMapping.TryGetValue(ID, out var value)) supportedMetaId = value;
 
             return supportedMetaId;
         }
@@ -440,28 +477,24 @@ namespace ATL.AudioData.IO
             IDictionary<Field, string> map = tag.ToStringMap();
 
             // Supported textual fields
-            foreach (Field frameType in map.Keys)
+            foreach (var entry in map) 
             {
-                foreach (string s in frameMapping.Keys)
+                if (outputFreameMapping.TryGetValue(entry.Key, out var frameValue)) 
                 {
-                    if (frameType == frameMapping[s])
+                    if (map[entry.Key].Length > 0) 
                     {
-                        if (map[frameType].Length > 0) // No frame with empty value
-                        {
-                            string value = formatBeforeWriting(frameType, tag, map);
-                            writeTextFrame(w, s, value);
-                            writtenFieldCodes.Add(s.ToUpper());
-                            nbFrames++;
-                        }
-                        break;
+                        string value = formatBeforeWriting(entry.Key, tag, map);
+                        writeTextFrame(w, frameValue, value);
+                        writtenFieldCodes.Add(frameValue);
+                        nbFrames++;
                     }
                 }
             }
-
+            
             // Other textual fields
             foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
             {
-                if (!writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper()))
+                if (!writtenFieldCodes.Contains(fieldInfo.NativeFieldCode))
                 {
                     writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value));
                     nbFrames++;
