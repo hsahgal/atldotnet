@@ -295,7 +295,7 @@ namespace ATL
         UseIncoming = 1,
 
         /// <summary>
-        /// Use the "cannonical" key even while writing
+        /// Use the "cannonical" key while writing
         /// </summary>
         UseCannonical = 2,
 
