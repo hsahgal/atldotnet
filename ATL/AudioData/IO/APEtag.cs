@@ -495,6 +495,15 @@ namespace ATL.AudioData.IO
                         writtenFieldCodes.Add(frameName);
                         nbFrames++;
                     }
+                    else if (outputFreameMapping.TryGetValue(entry.Key, out var frameName)) 
+                    {
+                        if (!writtenFieldCodes.Contains(frameName)) 
+                        {
+                            writeTextFrame(w, frameName, value);
+                            writtenFieldCodes.Add(frameName);
+                            nbFrames++;
+                        }                        
+                    }
                 }
                     
                 if ((Settings.TagWritingStyle & TagWritingStyle.UseCannonical) != 0) 
