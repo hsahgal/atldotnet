@@ -456,6 +456,7 @@ namespace ATL.AudioData.IO
             switch (frameType)
             {
                 case Field.RATING:
+                    if (string.IsNullOrEmpty(map[frameType])) return "";
                     var valueD = Utils.ParseDouble(map[frameType]);
                     if (double.IsNaN(valueD)) valueD = 0;
                     return TrackUtils.EncodePopularity(valueD * 5, ratingConvention).ToString();
