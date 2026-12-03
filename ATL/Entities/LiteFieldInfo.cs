@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using ATL.AudioData;
 using Commons;
@@ -23,6 +24,10 @@ namespace ATL
         /// </summary>
         public string Value { get; set; }
 
+        /// <summary>
+        /// Value of the tag key as read 
+        /// </summary>
+        public string FrameName { get; set; }
 
         // ---------------- CONSTRUCTORS
 
@@ -31,10 +36,13 @@ namespace ATL
         /// </summary>
         /// <param name="value">Value of the field</param>
         /// <param name="language">Language the value is written in</param>
-        public LiteFieldInfo(string value, string language = "")
+        /// <param name="frameName">Value of the tag key as read</param>
+        public LiteFieldInfo(string value, string language = "", string frameName = "")
         {
             Value = value; Language = language;
+            FrameName = frameName;
         }
+
 
         /// <summary>
         /// Construct the structure by copying data from the given MetaFieldInfo object
@@ -43,6 +51,7 @@ namespace ATL
         public LiteFieldInfo(LiteFieldInfo info)
         {
             Value = info.Value; Language = info.Language;
+            FrameName = info.FrameName;
         }
 
 

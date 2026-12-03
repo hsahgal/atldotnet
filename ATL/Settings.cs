@@ -263,8 +263,47 @@ namespace ATL
         ///   Item2 : namespace (e.g. "http://www.w3.org/XML/1998/namespace")
         /// </summary>
         public static Tuple<string, string>[] XML_CustomNamespaces = { };
+
+        private static TagWritingStyle _tagWritingStyle = TagWritingStyle.UseIncoming;
+
+        /// <summary>
+        /// The keys to use while writing tags
+        /// Default: uses the incoming.
+        /// </summary>
+        public static TagWritingStyle TagWritingStyle 
+        { 
+            get => _tagWritingStyle; 
+            set 
+            {
+                if ((uint)value > 3)
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                
+                _tagWritingStyle = value; 
+            }
+        }
     }
 
+    /// <summary>
+    /// The key to write for tag
+    /// </summary>
+    [Flags]
+    public enum TagWritingStyle
+    {
+        /// <summary>
+        /// Use the key read even if it is not "cannonical"
+        /// </summary>
+        UseIncoming = 1,
+
+        /// <summary>
+        /// Use the "cannonical" key even while writing
+        /// </summary>
+        UseCannonical = 2,
+
+        /// <summary>
+        /// Write both keys if what was read was not the "cannonical"
+        /// </summary>
+        UseBoth = 3
+    }
 #pragma warning restore S1104 // Fields should not have public accessibility
 #pragma warning restore S2223 // Non-constant static fields should not be visible
 }
