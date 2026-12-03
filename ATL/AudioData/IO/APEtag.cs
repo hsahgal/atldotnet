@@ -475,18 +475,39 @@ namespace ATL.AudioData.IO
             }
 
             IDictionary<Field, string> map = tag.ToStringMap();
-
+            var fieldMap = tagData.ToMap();
+            
             // Supported textual fields
             foreach (var entry in map) 
             {
-                if (outputFreameMapping.TryGetValue(entry.Key, out var frameValue)) 
+                string value = formatBeforeWriting(entry.Key, tag, map);
+                if (value.Length <= 0) 
                 {
-                    if (map[entry.Key].Length > 0) 
+                    continue;
+                }
+
+                if ((Settings.TagWritingStyle & TagWritingStyle.UseIncoming) != 0) 
+                {
+                    if (fieldMap.TryGetValue(entry.Key, out var fieldInfo)) 
                     {
-                        string value = formatBeforeWriting(entry.Key, tag, map);
-                        writeTextFrame(w, frameValue, value);
-                        writtenFieldCodes.Add(frameValue);
+                        var frameName = fieldInfo.FrameName;
+                        writeTextFrame(w, frameName, value);
+                        writtenFieldCodes.Add(frameName);
                         nbFrames++;
+                    }
+                }
+                    
+                if ((Settings.TagWritingStyle & TagWritingStyle.UseCannonical) != 0) 
+                {
+                    if (outputFreameMapping.TryGetValue(entry.Key, out var frameName)) 
+                    {
+                        // the incoming key might have been the "cannonical"
+                        if (!writtenFieldCodes.Contains(frameName)) 
+                        {
+                            writeTextFrame(w, frameName, value);
+                            writtenFieldCodes.Add(frameName);
+                            nbFrames++;
+                        }                        
                     }
                 }
             }

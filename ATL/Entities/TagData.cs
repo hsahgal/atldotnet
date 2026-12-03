@@ -342,7 +342,8 @@ namespace ATL
         /// <param name="key">Identifier describing the metadata to store (see TagData public consts)</param>
         /// <param name="value">Value of the metadata to store</param>
         /// <param name="language">Language of the metadata</param>
-        public void IntegrateValue(Field key, string value, string language = "")
+        /// <param name="frameName">Key of the tag as read</param>
+        public void IntegrateValue(Field key, string value, string language = "", string frameName = "")
         {
             if (null == value)
             {
@@ -369,20 +370,20 @@ namespace ATL
                             break;
                         }
                     case Field.RECORDING_DATE_OR_YEAR when 0 == value.Length:
-                        Fields[Field.RECORDING_YEAR] = new LiteFieldInfo("");
-                        Fields[Field.RECORDING_DATE] = new LiteFieldInfo("");
+                        Fields[Field.RECORDING_YEAR] = new LiteFieldInfo("", language, frameName);
+                        Fields[Field.RECORDING_DATE] = new LiteFieldInfo("", language, frameName);
                         break;
                     case Field.RECORDING_DATE_OR_YEAR when value.Length < 5:
-                        Fields[Field.RECORDING_YEAR] = emptyIfZero(value);
+                        Fields[Field.RECORDING_YEAR] = emptyIfZero(value, frameName);
                         break;
                     case Field.RECORDING_DATE_OR_YEAR:
                         {
                             if (!Fields.ContainsKey(Field.RECORDING_DATE))
-                                Fields[Field.RECORDING_DATE] = emptyIfZero(value);
+                                Fields[Field.RECORDING_DATE] = emptyIfZero(value, frameName);
                             break;
                         }
                     default:
-                        Fields[key] = isNumeric(key) ? emptyIfZero(value) : new LiteFieldInfo(value, language);
+                        Fields[key] = isNumeric(key) ? emptyIfZero(value, frameName) : new LiteFieldInfo(value, language, frameName);
                         break;
                 }
             }
@@ -855,12 +856,13 @@ namespace ATL
         /// Convert given value to empty string ("") if null or zero ("0")
         /// </summary>
         /// <param name="s">Value to convert</param>
+        /// <param name="frameName">Key of the tag as read</param>
         /// <returns>If null or zero ("0"), empty string (""); else initial value</returns>
-        private static LiteFieldInfo emptyIfZero(string s)
+        private static LiteFieldInfo emptyIfZero(string s, string frameName = "")
         {
-            LiteFieldInfo result = new LiteFieldInfo(s);
+            LiteFieldInfo result = new LiteFieldInfo(s, "", frameName);
 
-            if (!Settings.NullAbsentValues && s is "0") result = new LiteFieldInfo("");
+            if (!Settings.NullAbsentValues && s is "0") result = new LiteFieldInfo("", "", frameName);
 
             return result;
         }
