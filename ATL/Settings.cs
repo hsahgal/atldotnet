@@ -290,14 +290,14 @@ namespace ATL
     public enum TagWritingStyle
     {
         /// <summary>
-        /// Use the key read even if it is not "cannonical"
+        /// Use the key read even if it is not "canonical"
         /// </summary>
         UseIncoming = 1,
 
         /// <summary>
-        /// Use the "cannonical" key while writing
+        /// Use the "canonical" key while writing
         /// </summary>
-        UseCannonical = 2,
+        UseCanonical = 2,
 
         /// <summary>
         /// Write both keys if what was read was not the "cannonical"
