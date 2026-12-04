@@ -509,6 +509,20 @@ namespace ATL.AudioData.IO
                     }
                 }
                     
+                if ((Settings.TagWritingStyle & TagWritingStyle.UseCannonical) != 0) 
+                {
+                    if (outputFreameMapping.TryGetValue(entry.Key, out var frameName)) 
+                    {
+                        // the incoming key might have been the "cannonical"
+                        if (!writtenFieldCodes.Contains(frameName)) 
+                        {
+                            writeTextFrame(w, frameName, value);
+                            writtenFieldCodes.Add(frameName);
+                            nbFrames++;
+                        }                        
+                    }
+                }
+                    
                 if ((Settings.TagWritingStyle & TagWritingStyle.UseCanonical) != 0) 
                 {
                     if (outputFreameMapping.TryGetValue(entry.Key, out var frameName)) 

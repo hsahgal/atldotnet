@@ -282,7 +282,7 @@ namespace ATL
             }
         }
     }
-
+    
     /// <summary>
     /// The key to write for tag
     /// </summary>
