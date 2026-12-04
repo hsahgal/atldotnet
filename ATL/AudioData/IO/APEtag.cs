@@ -509,7 +509,7 @@ namespace ATL.AudioData.IO
                     }
                 }
                     
-                if ((Settings.TagWritingStyle & TagWritingStyle.UseCannonical) != 0) 
+                if ((Settings.TagWritingStyle & TagWritingStyle.UseCanonical) != 0) 
                 {
                     if (outputFreameMapping.TryGetValue(entry.Key, out var frameName)) 
                     {
