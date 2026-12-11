@@ -398,7 +398,7 @@ namespace ATL.AudioData.IO
             // If ID has been mapped with an 'classic' ATL field and has no metadata, store it in the dedicated place...
             if (supportedMetaID != Field.NO_FIELD)
             {
-                setMetaField(supportedMetaID, data, language);
+                setMetaField(supportedMetaID, data, language, ID);
             }
             else if (readAllMetaFrames && ID.Length > 0) // ...else store it in the additional fields Dictionary
             {
@@ -417,7 +417,8 @@ namespace ATL.AudioData.IO
         /// <param name="ID">ID of the metadata field</param>
         /// <param name="dataIn">Metadata</param>
         /// <param name="language">Language of the metadata</param>
-        protected void setMetaField(Field ID, string dataIn, string language = "")
+        /// <param name="frameName">Name of the key</param>
+        protected void setMetaField(Field ID, string dataIn, string language = "", string frameName = "")
         {
             string dataOut = dataIn;
             switch (ID)
@@ -442,7 +443,7 @@ namespace ATL.AudioData.IO
                     break;
             }
 
-            tagData.IntegrateValue(ID, dataOut, language);
+            tagData.IntegrateValue(ID, dataOut, language, frameName);
         }
 
         /// <summary>

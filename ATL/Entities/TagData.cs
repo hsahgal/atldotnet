@@ -9,7 +9,7 @@ namespace ATL
 {
     /// <summary>
     /// Basic metadata fields container
-    /// 
+    ///
     /// TagData aims at staying a basic, universal container, without any Property accessor layer nor any field interpretation logic
     /// </summary>
     public sealed class TagData : IEquatable<TagData>
@@ -229,7 +229,7 @@ namespace ATL
         };
 
         /// <summary>
-        /// Chapters 
+        /// Chapters
         /// NB : The whole chapter list is processed as a whole
         /// </summary>
         public IList<ChapterInfo>? Chapters { get; set; }
@@ -337,13 +337,14 @@ namespace ATL
 
         /// <summary>
         /// Stores a 'classic' metadata value into current TagData object according to its key
-        /// 
+        ///
         /// NB : This method cannot be used to store non-classic fields; use tagData.AdditionalFields instead
         /// </summary>
         /// <param name="key">Identifier describing the metadata to store (see TagData public consts)</param>
         /// <param name="value">Value of the metadata to store</param>
         /// <param name="language">Language of the metadata</param>
-        public void IntegrateValue(Field key, string value, string language = "")
+        /// <param name="frameName">Key of the field</param>
+        public void IntegrateValue(Field key, string value, string language = "", string frameName = "")
         {
             if (null == value)
             {
@@ -370,20 +371,20 @@ namespace ATL
                             break;
                         }
                     case Field.RECORDING_DATE_OR_YEAR when 0 == value.Length:
-                        Fields[Field.RECORDING_YEAR] = new LiteFieldInfo("");
-                        Fields[Field.RECORDING_DATE] = new LiteFieldInfo("");
+                        Fields[Field.RECORDING_YEAR] = new LiteFieldInfo("", frameName: frameName);
+                        Fields[Field.RECORDING_DATE] = new LiteFieldInfo("", frameName: frameName);
                         break;
                     case Field.RECORDING_DATE_OR_YEAR when value.Length < 5:
-                        Fields[Field.RECORDING_YEAR] = emptyIfZero(value);
+                        Fields[Field.RECORDING_YEAR] = emptyIfZero(value, frameName: frameName);
                         break;
                     case Field.RECORDING_DATE_OR_YEAR:
                         {
                             if (!Fields.ContainsKey(Field.RECORDING_DATE))
-                                Fields[Field.RECORDING_DATE] = emptyIfZero(value);
+                                Fields[Field.RECORDING_DATE] = emptyIfZero(value, frameName);
                             break;
                         }
                     default:
-                        Fields[key] = isNumeric(key) ? emptyIfZero(value) : new LiteFieldInfo(value, language);
+                        Fields[key] = isNumeric(key) ? emptyIfZero(value, frameName) : new LiteFieldInfo(value, language, frameName);
                         break;
                 }
             }
@@ -401,7 +402,20 @@ namespace ATL
         {
             // String values
             IDictionary<Field, LiteFieldInfo> newData = targetData.ToMap(supportsSynchronizedLyrics);
-            foreach (KeyValuePair<Field, LiteFieldInfo> kvp in newData) IntegrateValue(kvp.Key, kvp.Value.Value, kvp.Value.Language);
+            foreach (KeyValuePair<Field, LiteFieldInfo> kvp in newData)
+            {
+                // try to propagate the frameName
+                var frameName = kvp.Value.FrameName;
+                if (string.IsNullOrEmpty(frameName))
+                {
+                    if (Fields.TryGetValue(kvp.Key, out var fieldInfo))
+                    {
+                        frameName = fieldInfo.FrameName;
+                    }
+                }
+
+                IntegrateValue(kvp.Key, kvp.Value.Value, kvp.Value.Language, frameName);
+            }
 
             // Force to input value, if any
             if (targetData.PaddingSize > -1) PaddingSize = targetData.PaddingSize; else PaddingSize = -1;
@@ -635,7 +649,7 @@ namespace ATL
         }
 
         /// <summary>
-        /// Field accessor 
+        /// Field accessor
         /// </summary>
         /// <param name="index">ATL field code to search for</param>
         /// <param name="supportsSyncLyrics">true if synched lyrics are supported</param>
@@ -686,7 +700,7 @@ namespace ATL
 
         /// <summary>
         /// Convert non-null 'classic' fields values into a properties Map
-        /// 
+        ///
         /// NB : Additional fields, pictures and chapters won't be part of the Map
         /// </summary>
         /// <returns>Map containing all 'classic' metadata fields</returns>
@@ -708,7 +722,7 @@ namespace ATL
 
         /// <summary>
         /// Convert non-null 'classic' fields values into a properties Map containing string values only
-        /// 
+        ///
         /// NB : Additional fields, pictures and chapters won't be part of the Map
         /// </summary>
         /// <returns>Map containing all 'classic' metadata fields as srting values</returns>
@@ -856,12 +870,13 @@ namespace ATL
         /// Convert given value to empty string ("") if null or zero ("0")
         /// </summary>
         /// <param name="s">Value to convert</param>
+        /// <param name="frameName">Key of the field</param>
         /// <returns>If null or zero ("0"), empty string (""); else initial value</returns>
-        private static LiteFieldInfo emptyIfZero(string s)
+        private static LiteFieldInfo emptyIfZero(string s, string frameName)
         {
-            LiteFieldInfo result = new LiteFieldInfo(s);
+            LiteFieldInfo result = new LiteFieldInfo(s, frameName: frameName);
 
-            if (!Settings.NullAbsentValues && s is "0") result = new LiteFieldInfo("");
+            if (!Settings.NullAbsentValues && s is "0") result = new LiteFieldInfo("", frameName: frameName);
 
             return result;
         }
