@@ -348,7 +348,14 @@ namespace ATL
         {
             if (null == value)
             {
-                Fields.Remove(key);
+                if (Fields.TryGetValue(key, out var fieldInfo))
+                {
+                    fieldInfo.Value = "";
+                }
+                else
+                {
+                    Fields[key] = new LiteFieldInfo("", frameName:frameName);
+                }
             }
             else
             {
@@ -770,11 +777,13 @@ namespace ATL
             if (Fields.ContainsKey(Field.TRACK_NUMBER))
             {
                 string trackNumber = Fields[Field.TRACK_NUMBER].Value;
+                string trackNumberFrameName = Fields[Field.TRACK_NUMBER].FrameName;
                 string? trackTotal = null;
                 if (Fields.TryGetValue(Field.TRACK_TOTAL, out var field))
                 {
                     trackTotal = field.Value;
                 }
+                string trackTotalFrameName = field?.FrameName ?? string.Empty;
                 string trackNumberTotal;
                 if (trackNumber.Contains('/'))
                 {
@@ -797,19 +806,21 @@ namespace ATL
                     }
                     else trackNumberTotal = "";
                 }
-                Fields[Field.TRACK_NUMBER] = new LiteFieldInfo(trackNumber);
-                IntegrateValue(Field.TRACK_TOTAL, trackTotal ?? "");
+                Fields[Field.TRACK_NUMBER] = new LiteFieldInfo(trackNumber, frameName:trackNumberFrameName);
+                IntegrateValue(Field.TRACK_TOTAL, trackTotal ?? "", frameName:trackTotalFrameName);
                 Fields[Field.TRACK_NUMBER_TOTAL] = new LiteFieldInfo(trackNumberTotal);
             }
 
             if (Fields.ContainsKey(Field.DISC_NUMBER))
             {
                 string discNumber = Fields[Field.DISC_NUMBER].Value;
+                string discNumberFrameName = Fields[Field.DISC_NUMBER].FrameName;
                 string? discTotal = null;
                 if (Fields.TryGetValue(Field.DISC_TOTAL, out var field))
                 {
                     discTotal = field.Value;
                 }
+                string discTotalFrameName = field?.FrameName ?? string.Empty;
                 string discNumberTotal;
                 // DiscTotal written inside DiscNumber overrides standalone DiscTotal
                 if (discNumber.Contains('/'))
@@ -833,8 +844,8 @@ namespace ATL
                     }
                     else discNumberTotal = "";
                 }
-                Fields[Field.DISC_NUMBER] = new LiteFieldInfo(discNumber);
-                IntegrateValue(Field.DISC_TOTAL, discTotal ?? "");
+                Fields[Field.DISC_NUMBER] = new LiteFieldInfo(discNumber, frameName:discNumberFrameName);
+                IntegrateValue(Field.DISC_TOTAL, discTotal ?? "", frameName:discTotalFrameName);
                 Fields[Field.DISC_NUMBER_TOTAL] = new LiteFieldInfo(discNumberTotal);
             }
 
