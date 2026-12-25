@@ -399,38 +399,38 @@ namespace ATL.AudioData.IO
                 readParams.ReadPictures = true;
             }
 
-            BufferedBinaryReader reader = new BufferedBinaryReader(source);
-            long endOffset = Math.Min(reader.Length, readEndOffset);
-            initialTagOffset = reader.Position;
+            //BufferedBinaryReader reader = new BufferedBinaryReader(source);
+            long endOffset = Math.Min(source.Length, readEndOffset);
+            initialTagOffset = source.Position;
 
             var blockSize = (int)(endOffset - initialTagOffset);
             if (blockSize > RentedBlock<byte>.LARGE_BLOCK_SIZE)
             {
-                if (readVeryLargeComment(reader, readParams) == IMetaDataIO.ReadStatus.KO)
+                if (readVeryLargeComment(source, readParams) == IMetaDataIO.ReadStatus.KO)
                     return IMetaDataIO.ReadStatus.KO;
             }
             else
             {
-                if (readComment(reader, readParams) == IMetaDataIO.ReadStatus.KO)
+                if (readComment(source, readParams) == IMetaDataIO.ReadStatus.KO)
                     return IMetaDataIO.ReadStatus.KO;
             }
 
             PromoteAdditionalFields();
 
-            structureHelper.AddZone(initialTagOffset, (int)(reader.Position - initialTagOffset), hasCoreSignature ? OGG_CORE_SIGNATURE : Array.Empty<byte>());
+            structureHelper.AddZone(initialTagOffset, (int)(source.Position - initialTagOffset), hasCoreSignature ? OGG_CORE_SIGNATURE : Array.Empty<byte>());
 
             if (!readParams.PrepareForWriting) return IMetaDataIO.ReadStatus.OK;
 
             // Skip framing bit
-            if (reader.PeekChar()) reader.Seek(1, SeekOrigin.Current);
+            if (writeMetadataFramingBit) source.Seek(1, SeekOrigin.Current);
 
-            long streamPos = reader.Position;
+            long streamPos = source.Position;
 
             // Prod to see if there's padding after the last field
-            if (streamPos + 4 >= reader.Length || 0 != reader.ReadInt32()) return IMetaDataIO.ReadStatus.OK;
+            if (streamPos + 4 >= source.Length || 0 != source.ReadInt32()) return IMetaDataIO.ReadStatus.OK;
 
             initialPaddingOffset = streamPos;
-            initialPaddingSize = StreamUtils.TraversePadding(reader) - initialPaddingOffset;
+            initialPaddingSize = StreamUtils.TraversePadding(source) - initialPaddingOffset;
             tagData.PaddingSize = initialPaddingSize;
 
             return IMetaDataIO.ReadStatus.OK;
