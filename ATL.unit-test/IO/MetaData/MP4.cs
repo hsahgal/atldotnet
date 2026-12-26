@@ -1496,6 +1496,37 @@ namespace ATL.test.IO.MetaData
         }
 
         [TestMethod]
+        public void TagIO_RW_MP4_MP3_ChunkOffsets()
+        {
+            new ConsoleLogger();
+
+            // MP3 audio inside MP4 : audio description has no decoder-specific info; moov located before mdat
+            string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/mp3.mp4");
+            byte[] dataBefore = File.ReadAllBytes(testFileLocation);
+            uint[] offsetsBefore = readChunkOffsets(dataBefore);
+            Assert.IsTrue(offsetsBefore.Length > 0);
+
+            // Make moov grow, which moves audio data
+            Track theTrack = new Track(testFileLocation);
+            theTrack.Title = new string('a', 500);
+            Assert.IsTrue(theTrack.Save());
+
+            byte[] dataAfter = File.ReadAllBytes(testFileLocation);
+            uint[] offsetsAfter = readChunkOffsets(dataAfter);
+            Assert.AreEqual(offsetsBefore.Length, offsetsAfter.Length);
+            for (int i = 0; i < offsetsBefore.Length; i++)
+            {
+                Assert.AreNotEqual(offsetsBefore[i], offsetsAfter[i]);
+                CollectionAssert.AreEqual(
+                    dataBefore.AsSpan((int)offsetsBefore[i], 32).ToArray(),
+                    dataAfter.AsSpan((int)offsetsAfter[i], 32).ToArray());
+            }
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         public void TagIO_RW_MP4_XtraFields()
         {
             new ConsoleLogger();
@@ -1530,6 +1561,45 @@ namespace ATL.test.IO.MetaData
             Assert.AreEqual((float)3.0 / 5, theFile.NativeTag.Popularity);
             Assert.IsTrue(theFile.NativeTag.AdditionalFields.ContainsKey("WM/Publisher"));
             Assert.AreEqual("editor", theFile.NativeTag.AdditionalFields["WM/Publisher"]);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
+        public void TagIO_RW_MP4_CustomNamespaces()
+        {
+            new ConsoleLogger();
+
+            string testFileLocation = TestUtils.CopyAsTempTestFile(emptyFile);
+
+            // Add fields with a custom namespace
+            Track theTrack = new Track(testFileLocation);
+            theTrack.AdditionalFields["----:com.serato.dj:beatgrid"] = "some data";
+            theTrack.AdditionalFields["com.serato.dj:key"] = "8A"; // Without the leading ----
+            theTrack.AdditionalFields["----:com.serato.dj:a:b"] = "colon"; // Field name contains a colon
+            Assert.IsTrue(theTrack.Save());
+
+            // Edit another field
+            theTrack = new Track(testFileLocation);
+            theTrack.Title = "New title";
+            Assert.IsTrue(theTrack.Save());
+
+            // Custom namespaces should be conserved
+            theTrack = new Track(testFileLocation);
+            Assert.AreEqual("New title", theTrack.Title);
+            Assert.AreEqual(3, theTrack.AdditionalFields.Count);
+            Assert.AreEqual("some data", theTrack.AdditionalFields["----:com.serato.dj:beatgrid"]);
+            Assert.AreEqual("8A", theTrack.AdditionalFields["----:com.serato.dj:key"]);
+            Assert.AreEqual("colon", theTrack.AdditionalFields["----:com.serato.dj:a:b"]);
+
+            // Remove one of the fields
+            theTrack.AdditionalFields.Remove("----:com.serato.dj:beatgrid");
+            Assert.IsTrue(theTrack.Save());
+
+            theTrack = new Track(testFileLocation);
+            Assert.AreEqual(2, theTrack.AdditionalFields.Count);
+            Assert.IsFalse(theTrack.AdditionalFields.ContainsKey("----:com.serato.dj:beatgrid"));
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -2222,6 +2292,23 @@ namespace ATL.test.IO.MetaData
             }
 
             File.WriteAllBytes(fileName, result);
+        }
+
+        // Read the chunk offsets of the first track
+        private static uint[] readChunkOffsets(byte[] fileData)
+        {
+            int position = 0;
+            int end = fileData.Length;
+            foreach (string atomName in new[] { "moov", "trak", "mdia", "minf", "stbl", "stco" })
+            {
+                position = findAtom(fileData, position, end, atomName);
+                end = position + (int)readUInt32(fileData, position);
+                position += 8;
+            }
+
+            uint[] result = new uint[readUInt32(fileData, position + 4)];
+            for (int i = 0; i < result.Length; i++) result[i] = readUInt32(fileData, position + 8 + i * 4);
+            return result;
         }
 
         private static void insertCustomFieldWithoutDataBeforeCover(string fileName)

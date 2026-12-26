@@ -86,7 +86,7 @@ namespace ATL.AudioData.IO
         // NB : WM/TITLE, WM/AUTHOR, WM/COPYRIGHT, WM/DESCRIPTION and WM/RATING are not WMA extended fields; therefore
         // their ID will not appear as is in the WMA header.
         // Their info is contained in the standard Content Description block at the very beginning of the file
-        public static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
+        public static readonly Dictionary<string, Field> frameMapping = new()
         {
             { "WM/TITLE", Field.TITLE },
             { "WM/AlbumTitle", Field.ALBUM },
@@ -102,8 +102,12 @@ namespace ATL.AudioData.IO
             { "WM/Composer", Field.COMPOSER },
             { "WM/AlbumArtist", Field.ALBUM_ARTIST },
             { "WM/Conductor", Field.CONDUCTOR },
+            { "WM/Publisher", Field.PUBLISHER },
+            { "WM/OriginalArtist", Field.ORIGINAL_ARTIST },
+            { "WM/OriginalAlbumTitle", Field.ORIGINAL_ALBUM },
             { "WM/Lyrics", Field.LYRICS_UNSYNCH },
             { "WM/AlbumSortOrder", Field.SORT_ALBUM },
+            { "WM/AlbumArtistSortOrder", Field.SORT_ALBUM_ARTIST },
             { "WM/ArtistSortOrder", Field.SORT_ARTIST },
             { "WM/TitleSortOrder", Field.SORT_TITLE },
             { "WM/ContentGroupDescription", Field.GROUP },
@@ -119,23 +123,23 @@ namespace ATL.AudioData.IO
             { "WM/Writer", Field.LYRICIST }
         };
 
-        public static readonly IDictionary<string, Field> frameMappingLower = new Dictionary<string, Field>();
+        public static readonly Dictionary<string, Field> frameMappingLower = [];
 
-        public static readonly IDictionary<Field, string> invertedFrameMapping = new Dictionary<Field, string>();
+        public static readonly Dictionary<Field, string> invertedFrameMapping = [];
 
         // Field that are embedded in standard ASF description, and do not need to be written in any other frame
-        private static readonly IList<string> embeddedFields = new List<string>
-        {
+        private static readonly List<string> embeddedFields =
+        [
             "WM/TITLE",
             "WM/AUTHOR",
             "WM/COPYRIGHT",
             "WM/DESCRIPTION",
             "WM/RATING"
-        };
+        ];
 
         // Mapping between WMA frame codes and frame classes that aren't class 0 (Unicode string), or force certain types to their rightful class
         // To be further populated while reading
-        private static readonly ConcurrentDictionary<string, ushort> frameClasses = new ConcurrentDictionary<string, ushort>
+        private static readonly ConcurrentDictionary<string, ushort> frameClasses = new()
         {
             ["WM/SharedUserRating"] = 3,
             ["WM/TrackNumber"] = 0,
@@ -143,12 +147,12 @@ namespace ATL.AudioData.IO
         };
 
 
-        private IList<string> languages; // Optional language index described in the WMA header
+        private List<string> languages; // Optional language index described in the WMA header
 
         private AudioDataManager.SizeInfo m_sizeInfo;
 
         // Keep these in memory to prevent setting them twice using AdditionalFields
-        private readonly ISet<string> m_writtenFieldCodes = new HashSet<string>();
+        private readonly HashSet<string> m_writtenFieldCodes = [];
 
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1];
@@ -200,7 +204,7 @@ namespace ATL.AudioData.IO
             Field supportedMetaId = Field.NO_FIELD;
 
             // Finds the ATL field identifier
-            if (frameMappingLower.TryGetValue(ID.ToLower(), out var value)) supportedMetaId = value;
+            if (frameMappingLower.TryGetValue(ID.ToLowerInvariant(), out var value)) supportedMetaId = value;
 
             return supportedMetaId;
         }
@@ -250,7 +254,7 @@ namespace ATL.AudioData.IO
         {
             foreach (var mapping in frameMapping)
             {
-                frameMappingLower[mapping.Key.ToLower()] = mapping.Value;
+                frameMappingLower[mapping.Key.ToLowerInvariant()] = mapping.Value;
             }
         }
 
@@ -315,7 +319,7 @@ namespace ATL.AudioData.IO
         {
             if (null == languages) cacheLanguageIndex(source);
 
-            if (0 == languages!.Count) return 0;
+            if (0 == languages.Count) return 0;
             return (ushort)languages.IndexOf(languageCode);
         }
 
@@ -323,7 +327,7 @@ namespace ATL.AudioData.IO
         {
             if (null == languages) cacheLanguageIndex(source);
 
-            if (languages!.Count > 0)
+            if (languages.Count > 0)
             {
                 if (languageIndex < languages.Count) return languages[languageIndex];
                 return languages[0]; // Index out of bounds
@@ -407,7 +411,7 @@ namespace ATL.AudioData.IO
                         var fieldName = Utils.StripEndingZeroChars(Encoding.Unicode.GetString(source.ReadBytes(nameSize)));
 
                         var dataPosition = source.Position;
-                        readTagField(source, zoneCode, fieldName, fieldDataType, fieldDataSize, readParams, true, languageIndex, streamNumber);
+                        readTagField(source, zoneCode, fieldName, fieldDataType, fieldDataSize, readParams, languageIndex, streamNumber);
 
                         source.Seek(dataPosition + fieldDataSize, SeekOrigin.Begin);
                     }
@@ -457,7 +461,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        public void readTagField(BufferedBinaryReader source, string zoneCode, string fieldName, ushort fieldDataType, int fieldDataSize, ReadTagParams readParams, bool isExtendedHeader = false, ushort languageIndex = 0, ushort streamNumber = 0)
+        public void readTagField(BufferedBinaryReader source, string zoneCode, string fieldName, ushort fieldDataType, int fieldDataSize, ReadTagParams readParams, ushort languageIndex = 0, ushort streamNumber = 0)
         {
             string fieldValue = "";
             bool setMeta = true;
@@ -471,7 +475,7 @@ namespace ATL.AudioData.IO
                     fieldValue = Utils.StripEndingZeroChars(Encoding.Unicode.GetString(source.ReadBytes(fieldDataSize)));
                     break;
                 // Byte array
-                case 1 when fieldName.ToUpper().Equals("WM/PICTURE"):
+                case 1 when fieldName.ToUpperInvariant().Equals("WM/PICTURE"):
                     {
                         byte picCode = source.ReadByte();
                         // TODO factorize : abstract PictureTypeDecoder + unsupported / supported decision in MetaDataIO ?
@@ -504,9 +508,9 @@ namespace ATL.AudioData.IO
                 case 1:
                     fieldValue = Utils.Latin1Encoding.GetString(Utils.EncodeTo64(source.ReadBytes(fieldDataSize)));
                     break;
-                // 16-bit Boolean (metadata); 32-bit Boolean (extended header)
+                // 16-bit Boolean (Metadata and Metadata Library); 32-bit Boolean (Extended Content Description)
                 case 2:
-                    fieldValue = isExtendedHeader ? source.ReadUInt32().ToString() : source.ReadUInt16().ToString();
+                    fieldValue = (fieldDataSize == sizeof(ushort) ? source.ReadUInt16() : source.ReadUInt32()).ToString();
                     break;
                 // 32-bit unsigned integer
                 case 3:
@@ -731,7 +735,7 @@ namespace ATL.AudioData.IO
             {
                 foreach (var kvp in frameMapping)
                 {
-                    invertedFrameMapping[kvp.Value] = kvp.Key.ToLower();
+                    invertedFrameMapping[kvp.Value] = kvp.Key.ToLowerInvariant();
                 }
             }
 
@@ -812,7 +816,7 @@ namespace ATL.AudioData.IO
                             string value = formatBeforeWriting(frameType, tag, map, parameters);
 
                             writeTextFrame(w, s, value);
-                            writtenFieldCodes.Add(s.ToLower());
+                            writtenFieldCodes.Add(s.ToLowerInvariant());
                             counter++;
                         }
                         break;
@@ -824,7 +828,7 @@ namespace ATL.AudioData.IO
             foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
             {
                 if ((ZONE_EXTENDED_CONTENT_DESCRIPTION.Equals(fieldInfo.Zone) || "".Equals(fieldInfo.Zone))
-                    && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToLower())
+                    && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToLowerInvariant())
                     )
                 {
                     writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates));
@@ -1085,7 +1089,7 @@ namespace ATL.AudioData.IO
                 result.IntegrateValue(b, "");
             }
 
-            foreach (var fieldInfo in GetAdditionalFields().Where(fieldInfo => fieldInfo.NativeFieldCode.ToUpper().StartsWith("WM/")))
+            foreach (var fieldInfo in GetAdditionalFields().Where(fieldInfo => fieldInfo.NativeFieldCode.ToUpperInvariant().StartsWith("WM/")))
             {
                 MetaFieldInfo emptyFieldInfo = new MetaFieldInfo(fieldInfo)
                 {

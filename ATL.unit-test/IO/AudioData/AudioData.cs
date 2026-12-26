@@ -153,6 +153,8 @@ namespace ATL.test.IO
         {
             // should be 7646 ms as well
             testGenericAudio("AAC/adts_CBR88_8s.aac", CID_AAC, AudioCodecs.AAC, 7742, 88, -1, 44100, false, CF_LOSSY, STEREO, "Advanced Audio Coding", 0, 85022);
+            // VBR : bitrate and duration are computed using all frames (36 frames x 1024 samples / 8000 Hz = 4608 ms)
+            testGenericAudio("_Ratings/empty/0.aac", CID_AAC, AudioCodecs.AAC, 4608, 13, -1, 8000, true, CF_LOSSY, MONO, "Advanced Audio Coding", 0, 7346);
         }
 
         [TestMethod]
@@ -378,7 +380,11 @@ namespace ATL.test.IO
         public void Audio_MKA()
         {
             testGenericAudio("MKA/mka.mka", CID_MKA, AudioCodecs.MPEG, 3422, 128, -1, 44100, false, CF_LOSSY, STEREO, "Matroska / MPEG-1 Audio (Layer II)", 459, 69016);
-            testGenericAudio("MKA/no_info_duration.webm", CID_MKA, AudioCodecs.OPUS, 7159, 16, 0, 48000, false, CF_LOSSY, MONO, "Matroska / Opus Interactive Audio Codec", 167, 112605);
+            testGenericAudio("MKA/no_info_duration.webm", CID_MKA, AudioCodecs.OPUS, 7159, 126, 0, 48000, false, CF_LOSSY, MONO, "Matroska / Opus Interactive Audio Codec", 167, 112605);
+            // Audio track without the "default" flag
+            testGenericAudio("MKA/flac_not_default.mka", CID_MKA, AudioCodecs.FLAC, 500, 482, 24, 48000, false, CF_LOSSLESS, STEREO, "Matroska / Free Lossless Audio Codec", 503, 30100);
+            // Audio track after a video track
+            testGenericAudio("MKA/video_first.mka", CID_MKA, AudioCodecs.Linear_PCM, 600, 297, 16, 22050, false, CF_LOSSLESS, MONO, "Matroska / Linear PCM (uncompressed)", 721, 22271);
         }
 
         [TestMethod]

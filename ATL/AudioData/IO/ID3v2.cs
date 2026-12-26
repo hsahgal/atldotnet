@@ -89,12 +89,15 @@ namespace ATL.AudioData.IO
         private const char VALUE_SEPARATOR_22 = '/';
         private const char VALUE_SEPARATOR_24 = '\0';
 
+        private static readonly char[] separator = ['\0'];
+
+
         // ID3v2 tag ID
         private const string ID3V2_ID = "ID3";
 
         // Mapping between revisions and allowed encodings
-        private static readonly IDictionary<int, ISet<Encoding>> allowedEncodings = new Dictionary<int, ISet<Encoding>>
-            {
+        private static readonly Dictionary<int, ISet<Encoding>> allowedEncodings = new()
+        {
                 { TAG_VERSION_2_2, new HashSet<Encoding> { Utils.Latin1Encoding, Encoding.Unicode } },
                 { TAG_VERSION_2_3, new HashSet<Encoding> { Utils.Latin1Encoding, Encoding.Unicode } },
                 { TAG_VERSION_2_4, new HashSet<Encoding> { Utils.Latin1Encoding, Encoding.Unicode, Encoding.UTF8, Encoding.BigEndianUnicode } }
@@ -105,22 +108,22 @@ namespace ATL.AudioData.IO
 #pragma warning disable S125 // Sections of code should not be commented out
         //private static readonly ICollection<string> standardFrames_v22 = new List<string>() { "BUF", "CNT", "COM", "CRA", "CRM", "ETC", "EQU", "GEO", "IPL", "LNK", "MCI", "MLL", "PIC", "POP", "REV", "RVA", "SLT", "STC", "TAL", "TBP", "TCM", "TCO", "TCR", "TDA", "TDY", "TEN", "TFT", "TIM", "TKE", "TLA", "TLE", "TMT", "TOA", "TOF", "TOL", "TOR", "TOT", "TP1", "TP2", "TP3", "TP4", "TPA", "TPB", "TRC", "TRD", "TRK", "TSI", "TSS", "TT1", "TT2", "TT3", "TXT", "TXX", "TYE", "UFI", "ULT", "WAF", "WAR", "WAS", "WCM", "WCP", "WPB", "WXX" };
 #pragma warning restore S125 // Sections of code should not be commented out
-        private static readonly ICollection<string> standardFrames_v23 = new HashSet<string> { "AENC", "APIC", "COMM", "COMR", "ENCR", "EQUA", "ETCO", "GEOB", "GRID", "IPLS", "LINK", "MCDI", "MLLT", "OWNE", "PRIV", "PCNT", "POPM", "POSS", "RBUF", "RVAD", "RVRB", "SYLT", "SYTC", "TALB", "TBPM", "TCOM", "TCON", "TCOP", "TDAT", "TDLY", "TENC", "TEXT", "TFLT", "TIME", "TIT1", "TIT2", "TIT3", "TKEY", "TLAN", "TLEN", "TMED", "TOAL", "TOFN", "TOLY", "TOPE", "TORY", "TOWN", "TPE1", "TPE2", "TPE3", "TPE4", "TPOS", "TPUB", "TRCK", "TRDA", "TRSN", "TRSO", "TSIZ", "TSRC", "TSSE", "TYER", "TXXX", "UFID", "USER", "USLT", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB", "WXXX", "CHAP", "CTOC" };
-        private static readonly ICollection<string> standardFrames_v24 = new HashSet<string> { "AENC", "APIC", "ASPI", "COMM", "COMR", "ENCR", "EQU2", "ETCO", "GEOB", "GRID", "LINK", "MCDI", "MLLT", "OWNE", "PRIV", "PCNT", "POPM", "POSS", "RBUF", "RVA2", "RVRB", "SEEK", "SIGN", "SYLT", "SYTC", "TALB", "TBPM", "TCOM", "TCON", "TCOP", "TDEN", "TDLY", "TDOR", "TDRC", "TDRL", "TDTG", "TENC", "TEXT", "TFLT", "TIPL", "TIT1", "TIT2", "TIT3", "TKEY", "TLAN", "TLEN", "TMCL", "TMED", "TMOO", "TOAL", "TOFN", "TOLY", "TOPE", "TORY", "TOWN", "TPE1", "TPE2", "TPE3", "TPE4", "TPOS", "TPRO", "TPUB", "TRCK", "TRSN", "TRSO", "TSOA", "TSOP", "TSOT", "TSRC", "TSSE", "TSST", "TXXX", "UFID", "USER", "USLT", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB", "WXXX", "CHAP", "CTOC",
+        private static readonly HashSet<string> standardFrames_v23 = ["AENC", "APIC", "COMM", "COMR", "ENCR", "EQUA", "ETCO", "GEOB", "GRID", "IPLS", "LINK", "MCDI", "MLLT", "OWNE", "PRIV", "PCNT", "POPM", "POSS", "RBUF", "RVAD", "RVRB", "SYLT", "SYTC", "TALB", "TBPM", "TCOM", "TCON", "TCOP", "TDAT", "TDLY", "TENC", "TEXT", "TFLT", "TIME", "TIT1", "TIT2", "TIT3", "TKEY", "TLAN", "TLEN", "TMED", "TOAL", "TOFN", "TOLY", "TOPE", "TORY", "TOWN", "TPE1", "TPE2", "TPE3", "TPE4", "TPOS", "TPUB", "TRCK", "TRDA", "TRSN", "TRSO", "TSIZ", "TSRC", "TSSE", "TYER", "TXXX", "UFID", "USER", "USLT", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB", "WXXX", "CHAP", "CTOC"];
+        private static readonly HashSet<string> standardFrames_v24 = [ "AENC", "APIC", "ASPI", "COMM", "COMR", "ENCR", "EQU2", "ETCO", "GEOB", "GRID", "LINK", "MCDI", "MLLT", "OWNE", "PRIV", "PCNT", "POPM", "POSS", "RBUF", "RVA2", "RVRB", "SEEK", "SIGN", "SYLT", "SYTC", "TALB", "TBPM", "TCOM", "TCON", "TCOP", "TDEN", "TDLY", "TDOR", "TDRC", "TDRL", "TDTG", "TENC", "TEXT", "TFLT", "TIPL", "TIT1", "TIT2", "TIT3", "TKEY", "TLAN", "TLEN", "TMCL", "TMED", "TMOO", "TOAL", "TOFN", "TOLY", "TOPE", "TORY", "TOWN", "TPE1", "TPE2", "TPE3", "TPE4", "TPOS", "TPRO", "TPUB", "TRCK", "TRSN", "TRSO", "TSOA", "TSOP", "TSOT", "TSRC", "TSSE", "TSST", "TXXX", "UFID", "USER", "USLT", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB", "WXXX", "CHAP", "CTOC",
           "RGAD", "TCMP", "TSO2", "TSOC", "XRVA"  // Unoffical fields used by modern apps like itunes & Musicbrainz - see "Unofficial Frames Seen in the Wild" on ID3.org
-        };
+        ];
 
         // Field codes that need to be persisted in a COMMENT field
-        private static readonly ISet<string> commentsFields = new HashSet<string> { "iTunNORM", "iTunSMPB", "iTunPGAP" };
+        private static readonly HashSet<string> commentsFields = ["iTunNORM", "iTunSMPB", "iTunPGAP"];
 
         // Fields where text encoding descriptor byte is not required
-        private static readonly ISet<string> noTextEncodingFields = new HashSet<string> { "POPM", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB" };
+        private static readonly HashSet<string> noTextEncodingFields = ["POPM", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB"];
 
         // Fields which ID3v2.4 size descriptor is known to be misencoded by some implementation
-        private static readonly ISet<string> misencodedSizev4Fields = new HashSet<string> { "CTOC" };
+        private static readonly HashSet<string> misencodedSizev4Fields = ["CTOC"];
 
         // Fields allowed to have multiple values according to ID3v2.2-3 specs
-        private static readonly ISet<string> multipleValuev23Fields = new HashSet<string> { "TP1", "TCM", "TXT", "TLA", "TOA", "TOL", "TCOM", "TEXT", "TOLY", "TOPE", "TPE1" };
+        private static readonly HashSet<string> multipleValuev23Fields = ["TP1", "TCM", "TXT", "TLA", "TOA", "TOL", "TCOM", "TEXT", "TOLY", "TOPE", "TPE1"];
 
         // Note on date field identifiers
         //
@@ -141,8 +144,8 @@ namespace ATL.AudioData.IO
         //   ID3v2.4 : TDRC (timestamp)
 
         // Mapping between standard fields and ID3v2.2 identifiers
-        private static readonly IDictionary<string, Field> frameMapping_v22 = new Dictionary<string, Field>
-            {
+        private static readonly Dictionary<string, Field> frameMapping_v22 = new()
+        {
                 { "TT1", Field.GROUP },
                 { "TT2", Field.TITLE },
                 { "TT3", Field.GENERAL_DESCRIPTION },
@@ -175,8 +178,8 @@ namespace ATL.AudioData.IO
             };
 
         // Mapping between standard fields and ID3v2.3 identifiers
-        private static readonly IDictionary<string, Field> frameMapping_v23 = new Dictionary<string, Field>
-            {
+        private static readonly Dictionary<string, Field> frameMapping_v23 = new()
+        {
                 { "TIT2", Field.TITLE },
                 { "TPE1", Field.ARTIST },
                 { "TPE2", Field.ALBUM_ARTIST }, // De facto standard, regardless of spec
@@ -219,8 +222,8 @@ namespace ATL.AudioData.IO
             };
 
         // Mapping between standard fields and ID3v2.4 identifiers
-        private static readonly IDictionary<string, Field> frameMapping_v24 = new Dictionary<string, Field>
-            {
+        private static readonly Dictionary<string, Field> frameMapping_v24 = new()
+        {
                 { "TIT2", Field.TITLE },
                 { "TPE1", Field.ARTIST },
                 { "TPE2", Field.ALBUM_ARTIST }, // De facto standard, regardless of spec
@@ -261,8 +264,8 @@ namespace ATL.AudioData.IO
             };
 
         // Mapping between ID3v2.2/3 fields and ID3v2.4 fields not included in frameMapping_v2x, and that have changed between versions
-        private static readonly IDictionary<string, string> frameMapping_v22_4 = new Dictionary<string, string>
-            {
+        private static readonly Dictionary<string, string> frameMapping_v22_4 = new()
+        {
                 { "BUF", "RBUF" },
                 { "CNT", "PCNT" },
                 { "CRA", "AENC" },
@@ -307,8 +310,8 @@ namespace ATL.AudioData.IO
                 { "WXX", "WXXX" }
                 // TYE, TDA and TIM are converted on the fly when writing
         };
-        private static readonly IDictionary<string, string> frameMapping_v23_4 = new Dictionary<string, string>
-            {
+        private static readonly Dictionary<string, string> frameMapping_v23_4 = new()
+        {
                 { "EQUA", "EQU2" },
                 { "IPLS", "TIPL" },
                 { "RVAD", "RVA2" },
@@ -317,14 +320,14 @@ namespace ATL.AudioData.IO
             };
 
         // Mapping between ID3v2.2/4 fields and ID3v2.3 fields not included in frameMapping_v2x, and that have changed between versions (populated at runtime)
-        private static readonly IDictionary<string, string> frameMapping_v22_3 = new Dictionary<string, string>();
-        private static readonly IDictionary<string, string> frameMapping_v24_3 = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> frameMapping_v22_3 = [];
+        private static readonly Dictionary<string, string> frameMapping_v24_3 = [];
 
         // Frame header (universal)
         private sealed class FrameHeader
         {
             public string ID;                           // Frame ID
-            public int Size;                            // Size excluding header
+            public uint Size;                            // Size excluding header
             public ushort Flags;                        // Flags
         }
 
@@ -531,7 +534,7 @@ namespace ATL.AudioData.IO
         {
             Field supportedMetaId = Field.NO_FIELD;
 
-            if (ID.Length < 5) ID = ID.ToUpper(); // Preserve the case of non-standard ID3v2 fields -- TODO : use the TagData.Origin property !
+            if (ID.Length < 5) ID = ID.ToUpperInvariant(); // Preserve the case of non-standard ID3v2 fields -- TODO : use the TagData.Origin property !
 
             // Finds the ATL field identifier according to the ID3v2 version
             switch (tagVersion)
@@ -562,49 +565,49 @@ namespace ATL.AudioData.IO
             return Utils.Latin1Encoding.GetString(data).StartsWith(ID3V2_ID);
         }
 
-        private static bool readHeader(BufferedBinaryReader SourceFile, TagInfo Tag, long offset)
+        private static bool readHeader(BufferedBinaryReader source, TagInfo tag, long offset)
         {
             // Reads mandatory (base) header
-            SourceFile.Seek(offset, SeekOrigin.Begin);
-            SourceFile.ReadBytes(3, Tag.ID);
+            source.Seek(offset, SeekOrigin.Begin);
+            source.ReadBytes(3, tag.ID);
 
-            if (!IsValidHeader(Tag.ID)) return false;
+            if (!IsValidHeader(tag.ID)) return false;
 
-            Tag.Version = SourceFile.ReadByte();
-            Tag.Revision = SourceFile.ReadByte();
-            Tag.Flags = SourceFile.ReadByte();
+            tag.Version = source.ReadByte();
+            tag.Revision = source.ReadByte();
+            tag.Flags = source.ReadByte();
 
             // ID3v2 tag size
-            SourceFile.ReadBytes(4, Tag.Size);
+            source.ReadBytes(4, tag.Size);
 
             // Reads optional (extended) header
-            if (Tag.HasExtendedHeader)
+            if (tag.HasExtendedHeader)
             {
-                long extendedHeaderOffset = SourceFile.Position;
-                if (TAG_VERSION_2_3 == Tag.Version) extendedHeaderOffset += 4; // In ID3v2.3, header size excludes the size descriptor
-                Tag.ExtendedHeaderSize = StreamUtils.DecodeSynchSafeInt(SourceFile.ReadBytes(4)); // Extended header size
-                SourceFile.Seek(1, SeekOrigin.Current); // Number of flag bytes; always 1 according to spec
+                long extendedHeaderOffset = source.Position;
+                if (TAG_VERSION_2_3 == tag.Version) extendedHeaderOffset += 4; // In ID3v2.3, header size excludes the size descriptor
+                tag.ExtendedHeaderSize = StreamUtils.DecodeSynchSafeInt(source.ReadBytes(4)); // Extended header size
+                source.Seek(1, SeekOrigin.Current); // Number of flag bytes; always 1 according to spec
 
-                Tag.ExtendedFlags = SourceFile.ReadByte();
+                tag.ExtendedFlags = source.ReadByte();
 
-                if ((Tag.ExtendedFlags & 64) > 0) // Tag is an update
+                if ((tag.ExtendedFlags & 64) > 0) // Tag is an update
                 {
                     // This flag is informative and has no corresponding data
                 }
-                if ((Tag.ExtendedFlags & 32) > 0) // CRC present
+                if ((tag.ExtendedFlags & 32) > 0) // CRC present
                 {
-                    Tag.CRC = StreamUtils.DecodeSynchSafeInt(SourceFile.ReadBytes(5));
+                    tag.CRC = StreamUtils.DecodeSynchSafeInt(source.ReadBytes(5));
                 }
-                if ((Tag.ExtendedFlags & 16) > 0) // Tag has at least one restriction
+                if ((tag.ExtendedFlags & 16) > 0) // Tag has at least one restriction
                 {
-                    Tag.TagRestrictions = SourceFile.ReadByte();
+                    tag.TagRestrictions = source.ReadByte();
                 }
-                SourceFile.Seek(extendedHeaderOffset + Tag.ExtendedHeaderSize, SeekOrigin.Begin);
+                source.Seek(extendedHeaderOffset + tag.ExtendedHeaderSize, SeekOrigin.Begin);
             }
-            Tag.HeaderEnd = SourceFile.Position;
+            tag.HeaderEnd = source.Position;
 
             // File size
-            Tag.FileSize = SourceFile.Length;
+            tag.FileSize = source.Length;
 
             return true;
         }
@@ -689,6 +692,7 @@ namespace ATL.AudioData.IO
         {
             FrameHeader frame = new FrameHeader();
             byte encodingCode;
+            Span<byte> buffer = stackalloc byte[8];
 
             long initialTagPos = source.Position;
 
@@ -702,7 +706,8 @@ namespace ATL.AudioData.IO
 
             // Read frame header and check frame ID
             int frameIdSize = TAG_VERSION_2_2 == m_tagVersion ? 3 : 4;
-            frame.ID = Utils.Latin1Encoding.GetString(source.ReadBytes(frameIdSize));
+            if (source.Read(buffer, frameIdSize) < frameIdSize) return false;
+            frame.ID = Utils.Latin1Encoding.GetString(buffer[..frameIdSize]);
 
             // Tag ID couldn't be read (EOF)
             if (frame.ID.Length < frameIdSize)
@@ -742,15 +747,18 @@ namespace ATL.AudioData.IO
             switch (m_tagVersion)
             {
                 case TAG_VERSION_2_2:
-                    frame.Size = StreamUtils.DecodeBEInt24(source.ReadBytes(3));
+                    if (source.Read(buffer, 3) < 3) return false;
+                    frame.Size = SpanUtils.DecodeBEUInt24(buffer[..3]);
                     break;
                 case TAG_VERSION_2_3:
-                    frame.Size = BinaryPrimitives.ReadInt32BigEndian(source.ReadBytes(4));
+                    if (source.Read(buffer, 4) < 4) return false;
+                    frame.Size = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
                     break;
                 case TAG_VERSION_2_4:
                     long sizePosition = source.Position;
-                    byte[] sizeDescriptor = source.ReadBytes(4);
-                    frame.Size = SpanUtils.DecodeSynchSafeInt32(sizeDescriptor);
+                    Span<byte> sizeDescriptor = stackalloc byte[4];
+                    if (source.Read(sizeDescriptor) < 4) return false;
+                    frame.Size = (uint)SpanUtils.DecodeSynchSafeInt32(sizeDescriptor);
                     // Important: Certain implementation of ID3v2.4 still use the ID3v2.3 size descriptor (e.g.FFMpeg 4.3.1 for the CTOC frame).
                     // => We have to test reading the frame to "guess" which convention its size descriptor uses
                     // when its size is described on more than 1 byte
@@ -763,24 +771,26 @@ namespace ATL.AudioData.IO
                         // Check if the end of the frame is immediately followed by 4 uppercase chars or by padding chars
                         // If not, try again by reading frame size as a plain integer
                         source.Seek(sizePosition + 6 + frame.Size, SeekOrigin.Begin);
-                        string frameId = Utils.Latin1Encoding.GetString(source.ReadBytes(4));
-                        if (!isUpperAlpha(frameId) && !frameId.Equals("\0\0\0\0")) frame.Size = BinaryPrimitives.ReadInt32BigEndian(sizeDescriptor);
+                        if (source.Read(buffer, 4) < 4) return false;
+                        string frameId = Utils.Latin1Encoding.GetString(buffer[..4]);
+                        if (!isUpperAlpha(frameId) && !frameId.Equals("\0\0\0\0")) frame.Size = BinaryPrimitives.ReadUInt32BigEndian(sizeDescriptor);
                         source.Seek(sizePosition + 4, SeekOrigin.Begin);
                     }
                     break;
             }
 
-            frame.Flags = TAG_VERSION_2_2 == m_tagVersion ? (ushort)0 : BinaryPrimitives.ReadUInt16BigEndian(source.ReadBytes(2));
+            if (m_tagVersion > TAG_VERSION_2_2 && source.Read(buffer, 2) < 2) return false;
+            frame.Flags = TAG_VERSION_2_2 == m_tagVersion ? (ushort)0 : BinaryPrimitives.ReadUInt16BigEndian(buffer[..2]);
 
-            var dataSize = frame.Size;
-            var targetSize = dataSize; // Size after unsynchronization decoding
+            int dataSize = (int)frame.Size;
+            int targetSize = dataSize; // Size after unsynchronization decoding
             int delta = 0;
 
             // Skips data size indicator if signaled by the flag
             if ((frame.Flags & 1) > 0)
             {
-                byte[] sizeDescriptor = source.ReadBytes(4);
-                targetSize = SpanUtils.DecodeSynchSafeInt32(sizeDescriptor);
+                if (source.Read(buffer, 4) < 4) return false;
+                targetSize = SpanUtils.DecodeSynchSafeInt32(buffer[..4]);
                 dataSize -= 4;
             }
 
@@ -959,10 +969,14 @@ namespace ATL.AudioData.IO
                     long initPos = source.Position;
                     chapter.UniqueID = StreamUtils.ReadNullTerminatedString(source, frameEncoding);
 
-                    chapter.StartTime = BinaryPrimitives.ReadUInt32BigEndian(source.ReadBytes(4));
-                    chapter.EndTime = BinaryPrimitives.ReadUInt32BigEndian(source.ReadBytes(4));
-                    chapter.StartOffset = BinaryPrimitives.ReadUInt32BigEndian(source.ReadBytes(4));
-                    chapter.EndOffset = BinaryPrimitives.ReadUInt32BigEndian(source.ReadBytes(4));
+                    if (source.Read(buffer, 4) < 4) return false;
+                    chapter.StartTime = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
+                    if (source.Read(buffer, 4) < 4) return false;
+                    chapter.EndTime = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
+                    if (source.Read(buffer, 4) < 4) return false;
+                    chapter.StartOffset = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
+                    if (source.Read(buffer, 4) < 4) return false;
+                    chapter.EndOffset = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
 
                     chapter.UseOffset = chapter.StartOffset != uint.MaxValue;
 
@@ -1039,7 +1053,7 @@ namespace ATL.AudioData.IO
                     // Parse Involved People frame for ID3v2.2-2.3 (IPL/IPLS) where value separator is a \0
                     else if (frame.ID.StartsWith("IPL"))
                     {
-                        string[] parts = strData.Trim().Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
+                        string[] parts = strData.Trim().Split(separator, StringSplitOptions.RemoveEmptyEntries);
                         // Individual parts of that field may have a BOM
                         if (1 == encodingCode)
                         {
@@ -1557,7 +1571,7 @@ namespace ATL.AudioData.IO
             // Keep these in memory to prevent setting them twice using AdditionalFields
             var writtenFieldCodes = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
 
-            IDictionary<Field, string> stringMap = new Dictionary<Field, string>();
+            Dictionary<Field, string> stringMap = [];
             foreach (var e in map) { stringMap[e.Key] = e.Value.Value; }
 
             foreach (Field frameType in map.Keys)
@@ -1603,6 +1617,8 @@ namespace ATL.AudioData.IO
                         if (TAG_VERSION_2_2 == m_tagVersion)
                         {
                             if (frameMapping_v22_4.TryGetValue(fieldCode, out var value)) fieldCode = value;
+                            // Handle case of composed fieldCodes (e.g. GEO.FileName)
+                            else if (fieldCode.StartsWith("GEO", StringComparison.OrdinalIgnoreCase)) fieldCode = fieldCode.Replace("GEO", frameMapping_v22_4["GEO"]);
                         }
                         else if (TAG_VERSION_2_3 == m_tagVersion && frameMapping_v23_4.TryGetValue(fieldCode, out var value))
                         {
@@ -1614,6 +1630,8 @@ namespace ATL.AudioData.IO
                         if (TAG_VERSION_2_2 == m_tagVersion)
                         {
                             if (frameMapping_v22_3.TryGetValue(fieldCode, out var value)) fieldCode = value;
+                            // Handle case of composed fieldCodes (e.g. GEO.FileName)
+                            else if (fieldCode.StartsWith("GEO", StringComparison.OrdinalIgnoreCase)) fieldCode = fieldCode.Replace("GEO", frameMapping_v22_3["GEO"]);
                         }
                         else if (TAG_VERSION_2_4 == m_tagVersion && frameMapping_v24_3.TryGetValue(fieldCode, out var value))
                         {
@@ -1912,7 +1930,7 @@ namespace ATL.AudioData.IO
             }
 
             var actualFrameCode = frameCode; // Used for writing TXXX frames
-            if (frameCode.Length < 5) frameCode = frameCode.ToUpper(); // Only capitalize standard ID3v2 fields -- TODO : Use TagData.Origin property !
+            if (frameCode.Length < 5) frameCode = frameCode.ToUpperInvariant(); // Only capitalize standard ID3v2 fields -- TODO : Use TagData.Origin property !
 
             // If frame is only supported through Comment field, it has to be added through COMM frame
             if (commentsFields.Contains(frameCode))
@@ -2167,7 +2185,7 @@ namespace ATL.AudioData.IO
             {
                 // Force JPEG if encoding restriction is enabled and mime-type is not among authorized types
                 // TODO : make target format customizable (JPEG or PNG)
-                if (tagHeader.HasPictureEncodingRestriction && (!(mimeType.ToLower().Equals("image/jpeg") || mimeType.ToLower().Equals("image/png"))))
+                if (tagHeader.HasPictureEncodingRestriction && (!(mimeType.ToLowerInvariant().Equals("image/jpeg") || mimeType.ToLowerInvariant().Equals("image/png"))))
                 {
                     LogDelegator.GetLogDelegate()(Log.LV_INFO, "Embedded picture format (" + mimeType + ") does not respect ID3v2 restrictions (jpeg or png required)");
                 }
@@ -2245,7 +2263,7 @@ namespace ATL.AudioData.IO
         {
             if (string.IsNullOrEmpty(iGenre)) return string.Empty;
 
-            ISet<string> genres = new HashSet<string>();
+            HashSet<string> genres = [];
 
             // Handle ID3v2.4 separators and ID3v2.2-3 parenthesis
             // If unicode is used, there might be BOMs converted to 'ZERO WIDTH NO-BREAK SPACE' character before each genre
@@ -2471,7 +2489,7 @@ namespace ATL.AudioData.IO
 
         // Copies the stream while unsynchronizing it (Cf. paragraph5 of ID3v2.2 specs; paragraph6 of ID3v2.3+ specs)
         // => every "0xff 0xex" becomes "0xff 0x00 0xex"; every "0xff 0x00" becomes "0xff 0x00 0x00"
-        private static void encodeUnsynchronizedStreamTo(Stream from, BinaryWriter to)
+        private static void encodeUnsynchronizedStreamTo(MemoryStream from, BinaryWriter to)
         {
             /* TODO PERF : profile I/O speed using
              *
@@ -2479,16 +2497,16 @@ namespace ATL.AudioData.IO
              *   BinaryWriter.Write vs. Stream.WriteByte
              */
 
-            byte[] data = new byte[2];
+            Span<byte> data = stackalloc byte[2];
             long streamLength = from.Length;
             long position = from.Position;
 
-            if (from.Read(data, 0, 1) < 1) return;
+            if (from.Read(data[..1]) < 1) return;
             position++;
 
             while (position < streamLength)
             {
-                if (from.Read(data, 1, 1) < 1) return;
+                if (from.Read(data.Slice(1, 1)) < 1) return;
                 position++;
 
                 to.Write(data[0]);

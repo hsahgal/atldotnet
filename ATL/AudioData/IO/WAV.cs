@@ -71,7 +71,7 @@ namespace ATL.AudioData.IO
 
         private SizeInfo sizeInfo;
         private readonly AudioFormat masterAudioFormat;
-        private readonly IDictionary<string, string> customNamespaces = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> customNamespaces = [];
 
         private bool _isLittleEndian;
 
@@ -458,8 +458,8 @@ namespace ATL.AudioData.IO
                 foreach (string id in metadataChunks)
                 {
                     metadataChunksAll.Add(id);
-                    metadataChunksAll.Add(id.ToLower());
-                    metadataChunksAll.Add(id.ToUpper());
+                    metadataChunksAll.Add(id.ToLowerInvariant());
+                    metadataChunksAll.Add(id.ToUpperInvariant());
                 }
 
                 foreach (string metaChunkId in metadataChunksAll)

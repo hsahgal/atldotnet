@@ -77,7 +77,10 @@ namespace ATL.AudioData.IO
                 { "CATALOGNUMBER", Field.CATALOG_NUMBER },
                 { "LYRICIST", Field.LYRICIST },
                 { "ALBUMARTISTSORT", Field.SORT_ALBUM_ARTIST },
-                { "ARTISTSORT", Field.SORT_ARTIST }
+                { "ARTISTSORT", Field.SORT_ARTIST },
+                { "ALBUMSORT", Field.SORT_ALBUM },
+                { "TITLESORT", Field.SORT_TITLE },
+                { "GROUPING", Field.GROUP }
         };
 
         private static readonly Dictionary<string, Field> altFrameMapping = new()
@@ -135,7 +138,7 @@ namespace ATL.AudioData.IO
         protected override Field getFrameMapping(string zone, string ID, byte tagVersion)
         {
             Field supportedMetaId = Field.NO_FIELD;
-            ID = ID.ToUpper();
+            ID = ID.ToUpperInvariant();
 
             // Finds the ATL field identifier according to the ID3v2 version
             if (frameMapping.TryGetValue(ID, out var value)) supportedMetaId = value;
@@ -619,7 +622,7 @@ namespace ATL.AudioData.IO
 
             // Even when no existing field, vendor field is mandatory in OGG structure
             // => a file with no vendor is a FLAC file
-            string vendor = AdditionalFields.ContainsKey(VENDOR_METADATA_ID) ? AdditionalFields[VENDOR_METADATA_ID] : "";
+            string vendor = AdditionalFields.TryGetValue(VENDOR_METADATA_ID, out string value1) ? value1 : "";
 
             w.Write(StreamUtils.EncodeUInt32((uint)vendor.Length));
             w.Write(Encoding.UTF8.GetBytes(vendor));

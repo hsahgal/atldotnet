@@ -13,7 +13,7 @@ namespace Commons
     /// </summary>
     internal static class Utils
     {
-        private static readonly IDictionary<string, Encoding> encodingCache = new Dictionary<string, Encoding>();
+        private static readonly Dictionary<string, Encoding> encodingCache = [];
 
         /// <summary>
         /// 'ZERO WIDTH NO-BREAK SPACE' invisible character, sometimes used by certain tagging softwares
@@ -448,7 +448,7 @@ namespace Commons
             if (float.TryParse(value, out var f)) return !ApproxEquals(f, 0);
 
             // Boolean conversion
-            value = value.ToLower();
+            value = value.ToLowerInvariant();
             return "true".Equals(value);
         }
 

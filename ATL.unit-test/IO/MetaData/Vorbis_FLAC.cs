@@ -615,6 +615,53 @@ namespace ATL.test.IO.MetaData
             // "TOTALDISCS" is relegated to AdditionalFields ATL adds the 0 prefix
             Assert.AreEqual(4, track.DiscTotal);
             Assert.AreEqual("01", track.AdditionalFields["TOTALDISCS"]);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
+        [DataRow("FLAC/empty.flac")]
+        [DataRow("OGG/empty.ogg")]
+        [DataRow("OPUS/empty.opus")]
+        public void TagIO_RW_Vorbis_SortAndGroupFields(string resource)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+
+            Track track = new Track(testFileLocation);
+            track.SortAlbum = "Album, The";
+            track.SortAlbumArtist = "Artist, Album";
+            track.SortArtist = "Artist, The";
+            track.SortTitle = "Title, The";
+            track.Group = "Group";
+            Assert.IsTrue(track.Save());
+
+            track = new Track(testFileLocation);
+            Assert.AreEqual("Album, The", track.SortAlbum);
+            Assert.AreEqual("Artist, Album", track.SortAlbumArtist);
+            Assert.AreEqual("Artist, The", track.SortArtist);
+            Assert.AreEqual("Title, The", track.SortTitle);
+            Assert.AreEqual("Group", track.Group);
+
+            // Check the native field names
+            string content = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(testFileLocation));
+            StringAssert.Contains(content, "ALBUMSORT=Album, The");
+            StringAssert.Contains(content, "TITLESORT=Title, The");
+            StringAssert.Contains(content, "GROUPING=Group");
+
+            track.SortAlbum = "";
+            track.SortTitle = "";
+            track.Group = "";
+            Assert.IsTrue(track.Save());
+
+            track = new Track(testFileLocation);
+            Assert.AreEqual("", track.SortAlbum);
+            Assert.AreEqual("Artist, The", track.SortArtist);
+            Assert.AreEqual("", track.SortTitle);
+            Assert.AreEqual("", track.Group);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
     }
 }

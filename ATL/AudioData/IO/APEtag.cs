@@ -54,6 +54,7 @@ namespace ATL.AudioData.IO
             ["ALBUM"] = Field.ALBUM,
             ["ALBUM ARTIST"] = Field.ALBUM_ARTIST,
             ["ALBUMSORT"] = Field.SORT_ALBUM,
+            ["ALBUMARTISTSORT"] = Field.SORT_ALBUM_ARTIST,
             ["ARTIST"] = Field.ARTIST,
             ["ARTISTSORT"] = Field.SORT_ARTIST,
             ["BPM"] = Field.BPM,
@@ -62,6 +63,7 @@ namespace ATL.AudioData.IO
             ["COMPOSER"] = Field.COMPOSER,
             ["CONDUCTOR"] = Field.CONDUCTOR,
             ["COPYRIGHT"] = Field.COPYRIGHT,
+            ["DESCRIPTION"] = Field.GENERAL_DESCRIPTION,
             ["DISC"] = Field.DISC_NUMBER_TOTAL,
             ["ENCODEDBY"] = Field.ENCODED_BY,
             ["ENCODERSETTINGS"] = Field.ENCODER,
@@ -82,7 +84,7 @@ namespace ATL.AudioData.IO
 
         // the alternate mappings go here
         // there shouldn't be any Field here that does not appear above
-        private static readonly IDictionary<string, Field> altFrameMapping = new Dictionary<string, Field>(StringComparer.InvariantCultureIgnoreCase)
+        private static readonly Dictionary<string, Field> altFrameMapping = new(StringComparer.InvariantCultureIgnoreCase)
         {
             { "ALBUMARTIST", Field.ALBUM_ARTIST },
             { "DISCNUMBER", Field.DISC_NUMBER_TOTAL },
@@ -91,7 +93,7 @@ namespace ATL.AudioData.IO
         };
 
         // Mix of classic APE mapping and its variations
-        private static readonly IDictionary<string, PictureInfo.PIC_TYPE> picMapping = new Dictionary<string, PictureInfo.PIC_TYPE>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, PictureInfo.PIC_TYPE> picMapping = new(StringComparer.OrdinalIgnoreCase)
         {
             { "Cover Art (Icon)", PictureInfo.PIC_TYPE.Icon},
             { "Cover Art (Front)", PictureInfo.PIC_TYPE.Front},
@@ -508,7 +510,7 @@ namespace ATL.AudioData.IO
             // Other textual fields
             foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
             {
-                if (!writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper()))
+                if (!writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpperInvariant()))
                 {
                     writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates), parameters.DefaultTextEncoding);
                     nbFrames++;

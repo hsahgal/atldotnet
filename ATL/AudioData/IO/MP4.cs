@@ -207,7 +207,7 @@ namespace ATL.AudioData.IO
 
         // Inner technical information to remember for writing purposes
         private uint globalTimeScale;
-        private readonly IDictionary<int, int> trackTimescales = new Dictionary<int, int>();
+        private readonly Dictionary<int, int> trackTimescales = [];
 
         private long trackCounterPosition;
         private int qtChapterTextTrackId;
@@ -228,7 +228,7 @@ namespace ATL.AudioData.IO
         private AudioDataManager.SizeInfo sizeInfo;
         private string codecId;
         private readonly AudioFormat containerFormat;
-        private readonly IDictionary<string, string> customNamespaces = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> customNamespaces = [];
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
@@ -934,7 +934,9 @@ namespace ATL.AudioData.IO
                 {
                     if (!TryParseAudioData(source))
                     {
-                        return;
+                        // Keep on reading the track : its chunk offsets are needed to write the file properly
+                        LogDelegator.GetLogDelegate()(Log.LV_DEBUG, "audio description could not be fully parsed on track " + currentTrakIndex);
+                        break;
                     }
 
                     // there might be some trailing zeros
@@ -968,7 +970,7 @@ namespace ATL.AudioData.IO
                 }
                 if (chapSize > 8)
                 {
-                    IList<int> thisTrackIndexes = new List<int>();
+                    List<int> thisTrackIndexes = [];
                     for (int i = 0; i < (chapSize - 8) / 4; i++)
                     {
                         if (source.Read(data32) < 4) return;
@@ -1520,7 +1522,7 @@ namespace ATL.AudioData.IO
             StringBuilder atomHeaderBuilder = new StringBuilder();
             // Browse all metadata
             long iListPosition = 0;
-            IList<string> values = new List<string>();
+            List<string> values = [];
             string atomHeader = "";
 
             while (iListPosition < iListSize - 8)
@@ -1799,10 +1801,7 @@ namespace ATL.AudioData.IO
             if (!readAllMetaFrames || ID.Length <= 0) return; // Store it in the additional fields Dictionary
 
             MetaFieldInfo fieldInfo = new MetaFieldInfo(getImplementedTagType(), ID, data, 0, "", "");
-            if (tagData.AdditionalFields.Contains(fieldInfo)) // Prevent duplicates
-            {
-                tagData.AdditionalFields.Remove(fieldInfo);
-            }
+            tagData.AdditionalFields.Remove(fieldInfo);
             tagData.AdditionalFields.Add(fieldInfo);
         }
 
@@ -1922,7 +1921,7 @@ namespace ATL.AudioData.IO
 
         protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
-            if (readParams is null) throw new ArgumentNullException(nameof(readParams));
+            ArgumentNullException.ThrowIfNull(readParams);
 
             resetData();
             // ID3v2 isn't supported but some files can contain it anyway (illegal tagging)
@@ -2143,7 +2142,7 @@ namespace ATL.AudioData.IO
                             string value = formatBeforeWriting(frameType, tag, map, parameters);
 
                             writeTextFrame(w, code, value);
-                            writtenFieldCodes.Add(code.ToUpper());
+                            writtenFieldCodes.Add(code.ToUpperInvariant());
                             counter++;
                         }
                         break;
@@ -2156,7 +2155,7 @@ namespace ATL.AudioData.IO
             {
                 if (fieldInfo.NativeFieldCode.StartsWith(UUID_PREFIX)
                     || fieldInfo.NativeFieldCode.StartsWith("xmp.")
-                    || writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper())) continue;
+                    || writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpperInvariant())) continue;
 
                 writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates));
                 counter++;
@@ -2206,7 +2205,8 @@ namespace ATL.AudioData.IO
                 // Non-Microsoft custom metadata
                 if (frameCode.Length != FieldCodeFixedLength)
                 {
-                    string[] frameCodeComponents = frameCode.Split(':');
+                    // Custom namespaces are read as "----:namespace:field"
+                    string[] frameCodeComponents = (frameCode.StartsWith("----:") ? frameCode[5..] : frameCode).Split(':', 2);
                     string nmespace = DEFAULT_NAMESPACE;
                     if (2 == frameCodeComponents.Length && !frameCodeComponents[0].StartsWith("--")) nmespace = frameCodeComponents[0];
                     string fieldCode = frameCodeComponents[^1];
@@ -2385,7 +2385,7 @@ namespace ATL.AudioData.IO
 
         private int writeXtraFrames(TagData tag, BinaryWriter w)
         {
-            IEnumerable<MetaFieldInfo> xtraTags = tag.AdditionalFields.Where(fi => (fi.TagType.Equals(MetaDataIOFactory.TagType.ANY) || fi.TagType.Equals(getImplementedTagType())) && !fi.MarkedForDeletion && fi.NativeFieldCode.ToLower().StartsWith("wm/", StringComparison.OrdinalIgnoreCase));
+            IEnumerable<MetaFieldInfo> xtraTags = tag.AdditionalFields.Where(fi => (fi.TagType.Equals(MetaDataIOFactory.TagType.ANY) || fi.TagType.Equals(getImplementedTagType())) && !fi.MarkedForDeletion && fi.NativeFieldCode.ToLowerInvariant().StartsWith("wm/", StringComparison.OrdinalIgnoreCase));
 
             if (!xtraTags.Any()) return 0;
 
@@ -2406,11 +2406,11 @@ namespace ATL.AudioData.IO
                 bool isNumeric = false;
                 // Hack to format popularity tag with the ASF convention rather than the convention that MP4 uses
                 // so that it is parsed properly by Windows
-                if ("wm/shareduserrating" == fieldInfo.NativeFieldCode.ToLower())
+                if ("wm/shareduserrating".Equals(fieldInfo.NativeFieldCode, StringComparison.InvariantCultureIgnoreCase))
                 {
                     if (double.TryParse(value, out var popularity))
                     {
-                        value = TrackUtils.EncodePopularity(popularity * 5, MetaDataIO.RC_ASF) + "";
+                        value = TrackUtils.EncodePopularity(popularity * 5, RC_ASF) + "";
                         isNumeric = true;
                     }
                     else continue;
@@ -2929,13 +2929,13 @@ namespace ATL.AudioData.IO
             var existingUuids =
                 structureHelper.ZoneNames
                     .Where(n => n.StartsWith(UUID_PREFIX, StringComparison.OrdinalIgnoreCase))
-                    .Select(n => n[5..].Replace(" ", "").ToUpper());
+                    .Select(n => n[5..].Replace(" ", "").ToUpperInvariant());
 
             var extraUuids = tag.AdditionalFields
                 .Where(f => f.TagType.Equals(MetaDataIOFactory.TagType.ANY) || f.TagType.Equals(getImplementedTagType()))
                 .Where(f => !f.MarkedForDeletion)
                 .Where(f => f.NativeFieldCode.StartsWith(UUID_PREFIX, StringComparison.OrdinalIgnoreCase))
-                .Where(f => !existingUuids.Contains(f.NativeFieldCode[5..].Replace(" ", "").ToUpper()));
+                .Where(f => !existingUuids.Contains(f.NativeFieldCode[5..].Replace(" ", "").ToUpperInvariant()));
 
             var written = 0;
             foreach (var data in extraUuids)
