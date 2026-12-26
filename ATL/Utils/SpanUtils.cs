@@ -2,6 +2,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.IO;
+using System.Text;
 
 namespace ATL
 {
@@ -10,6 +11,33 @@ namespace ATL
     /// </summary>
     internal static partial class SpanUtils
     {
+        /// <summary>
+        /// Read a C style zero terminated string.
+        /// </summary>
+        /// <param name="data">The span from which to read.</param>
+        /// <param name="start">The starting index</param>
+        /// <param name="length">Length of the string</param>
+        /// <param name="encoding">Optional encoding of the string</param>
+        /// <returns></returns>
+        public static string ReadStringZ(this ReadOnlySpan<byte> data, int start, int length, Encoding? encoding = null)
+        {
+            encoding ??= Encoding.UTF8;
+
+            var slice = data.Slice(start, length);
+            var idx = slice.IndexOf((byte)0);
+            if (idx != -1)
+            {
+                length = idx;
+            }
+
+            // no pint making an expensive call
+            if (length == 0) return "";
+
+            slice = slice.Slice(0, length);
+            return encoding.GetString(slice);
+        }
+
+
         /// <summary>
         /// Decode an unsigned Little-Endian 32-bit integer from the given array of bytes,
         /// starting from the given offset
