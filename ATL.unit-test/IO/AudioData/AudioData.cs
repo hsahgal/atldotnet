@@ -1,7 +1,6 @@
 ﻿using ATL.AudioData;
 using static ATL.ChannelsArrangements;
 using static ATL.AudioData.AudioDataIOFactory;
-using ATL.AudioData.IO;
 
 namespace ATL.test.IO
 {
@@ -18,7 +17,7 @@ namespace ATL.test.IO
         private void testGenericAudio(
             string resource,
             short containerId,
-            short dataId,
+            short codecId,
             int duration,
             int bitrate,
             int bitDepth,
@@ -39,20 +38,20 @@ namespace ATL.test.IO
             ReadWriteOptions parms = parameters ?? new ReadWriteOptions();
 
             // Test detect format from file name
-            testReader(GetInstance().GetFromPath(theResource, alternate), null, containerId, dataId, duration, bitrate, bitDepth, samplerate, isVbr, codecFamily, channelsArrangement, formatName, audioDataOffset, audioDataSize, parms);
+            testReader(GetInstance().GetFromPath(theResource, alternate), null, containerId, codecId, duration, bitrate, bitDepth, samplerate, isVbr, codecFamily, channelsArrangement, formatName, audioDataOffset, audioDataSize, parms);
 
             // Test detect format from stream
             if (!testStream) return;
 
             using FileStream fs = new FileStream(theResource, FileMode.Open, FileAccess.Read, FileShare.Read);
-            testReader(GetInstance().GetFromStream(fs), fs, containerId, dataId, duration, bitrate, bitDepth, samplerate, isVbr, codecFamily, channelsArrangement, formatName, audioDataOffset, audioDataSize, parms);
+            testReader(GetInstance().GetFromStream(fs), fs, containerId, codecId, duration, bitrate, bitDepth, samplerate, isVbr, codecFamily, channelsArrangement, formatName, audioDataOffset, audioDataSize, parms);
         }
 
         private void testReader(
             IAudioDataIO theReader,
             Stream stream,
             int containerId,
-            int dataId,
+            int codecId,
             int duration,
             int bitrate,
             int bitDepth,
@@ -71,7 +70,7 @@ namespace ATL.test.IO
             manager.ReadFromFile(parameters);
 
             Assert.AreEqual(containerId, theReader.AudioFormat.ContainerId);
-            Assert.AreEqual(dataId, theReader.AudioFormat.DataFormat.MainID);
+            Assert.AreEqual(codecId, theReader.AudioFormat.DataFormat.MainID);
 
             Assert.AreEqual(duration, (int)Math.Round(theReader.Duration));
             Assert.AreEqual(bitrate, (int)Math.Round(theReader.BitRate));
@@ -324,6 +323,10 @@ namespace ATL.test.IO
             testGenericAudio("WV/lossyv3.WV", CID_WAVPACK, AudioCodecs.WAVPack, 7646, 342, 4, 44100, false, CF_LOSSY, STEREO, "WAVPack", 44, 326945, testStream: false);
             testGenericAudio("WV/lossyv440.wv", CID_WAVPACK, AudioCodecs.WAVPack, 7646, 206, 16, 44100, false, CF_LOSSY, STEREO, "WAVPack", 132, 196658);
             testGenericAudio("WV/losslessv4.wv", CID_WAVPACK, AudioCodecs.WAVPack, 6082, 645, 16, 44100, false, CF_LOSSLESS, STEREO, "WAVPack", 154, 490420);
+            // Mono, 8 bits per sample
+            testGenericAudio("WV/mono_8bit.wv", CID_WAVPACK, AudioCodecs.WAVPack, 100, 121, 8, 48000, false, CF_LOSSLESS, MONO, "WAVPack", 32, 1516);
+            // Six channels in three blocks, sample rate stored in a sub-block
+            testGenericAudio("WV/5.1_37800hz.wv", CID_WAVPACK, AudioCodecs.WAVPack, 100, 322, 16, 37800, false, CF_LOSSLESS, ISO_3_2_1, "WAVPack", 32, 4026);
         }
 
         [TestMethod]

@@ -368,11 +368,11 @@ namespace ATL
         /// </summary>
         public IDictionary<string, string> AdditionalFields { get; set; }
         // Initial fields, used to identify removed ones
-        private readonly ICollection<string> initialAdditionalFields = new List<string>();
+        private readonly List<string> initialAdditionalFields = [];
 
-        private IList<PictureInfo> currentEmbeddedPictures { get; set; }
+        private List<PictureInfo> currentEmbeddedPictures { get; set; }
         // Initial fields, used to identify removed ones
-        private readonly ICollection<PictureInfo> initialEmbeddedPictures = new List<PictureInfo>();
+        private readonly List<PictureInfo> initialEmbeddedPictures = [];
 
         private DateTime? date;
         private bool isYearExplicit;
@@ -484,8 +484,8 @@ namespace ATL
             }
 
             IMetaDataIO metadata = fileIO.Metadata;
-            MetadataFormats = new List<Format>(metadata.MetadataFormats);
-            SupportedMetadataFormats = new List<Format>(fileIO.GetSupportedMetas().Select(f => MetaDataIOFactory.GetInstance().getFormat((int)f)));
+            MetadataFormats = [.. metadata.MetadataFormats];
+            SupportedMetadataFormats = [.. fileIO.GetSupportedMetas().Select(f => MetaDataIOFactory.GetInstance().getFormat((int)f))];
 
             mimeType = fileIO.AudioFormat.MimeList.FirstOrDefault();
 

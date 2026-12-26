@@ -35,7 +35,9 @@ namespace ATL.AudioData.IO
         private const uint EBML_DOCTYPEVERSION = 0x4287;
         private const uint EBML_DOCTYPEREADVERSION = 0x4285;
 
+#pragma warning disable S1144
         private const uint EBML_PADDING = 0xEC;
+#pragma warning restore S1144
 
         // Matroska element IDs
         private const uint ID_SEGMENT = 0x18538067;
@@ -1155,8 +1157,7 @@ namespace ATL.AudioData.IO
 
             EBMLHelper.WriteElt(memStream, ID_TAGNAME, Encoding.UTF8.GetBytes(code));
             EBMLHelper.WriteElt(memStream, ID_TAGSTRING, Encoding.UTF8.GetBytes(value));
-            EBMLHelper.WriteElt(memStream, ID_TAGLANGUAGE,
-                Utils.Latin1Encoding.GetBytes("und")); // "und" for undefined; mandatory info
+            EBMLHelper.WriteElt(memStream, ID_TAGLANGUAGE, "und"u8.ToArray()); // "und" for undefined; mandatory info
             EBMLHelper.WriteElt(memStream, ID_TAGDEFAULT, 1); // Mandatory info
 
             memStream.Position = 0;
@@ -1292,7 +1293,7 @@ namespace ATL.AudioData.IO
             using MemoryStream memStream = new MemoryStream();
 
             EBMLHelper.WriteElt(memStream, ID_CHAPTERSTRING, Encoding.UTF8.GetBytes(data));
-            EBMLHelper.WriteElt(memStream, ID_CHAPTERLANGUAGE, Utils.Latin1Encoding.GetBytes("eng")); // Mandatory; "eng" is the default according to specs
+            EBMLHelper.WriteElt(memStream, ID_CHAPTERLANGUAGE, "eng"u8.ToArray()); // Mandatory; "eng" is the default according to specs
 
             memStream.Position = 0;
             EBMLHelper.WriteElt(w, ID_CHAPTERDISPLAY, memStream);
