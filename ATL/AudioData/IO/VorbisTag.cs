@@ -455,10 +455,13 @@ namespace ATL.AudioData.IO
             if ((vendorLength < 0) || (vendorLength > (offset + span.Length)))
                 return IMetaDataIO.ReadStatus.KO;
 
-            var vendorString = Encoding.UTF8.GetString(span.ReadSpan(vendorLength, ref offset))
-                .Trim();
-            if (vendorString.Length > 0)
-                SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
+            if (vendorLength > 0)
+            {
+                var vendorString = Encoding.UTF8.GetString(span.ReadSpan(vendorLength, ref offset))
+                    .Trim();
+                if (vendorString.Length > 0)
+                    SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
+            }
 
             var userCommentListLength = span.ReadInt32LittleEndian(ref offset);
             for (var i = 0; i < userCommentListLength; i++)
@@ -516,15 +519,18 @@ namespace ATL.AudioData.IO
                 if ((vendorLength < 0) || (vendorLength > (endOffset - source.Position)))
                     return IMetaDataIO.ReadStatus.KO;
 
-                using var block = new RentedBlock<byte>(vendorLength);
-                var span = block.AsSpan(0, vendorLength);
+                if (vendorLength > 0)
+                {
+                    using var block = new RentedBlock<byte>(vendorLength);
+                    var span = block.AsSpan(0, vendorLength);
 
-                if (source.Read(span) != vendorLength)
-                    return IMetaDataIO.ReadStatus.KO;
+                    if (source.Read(span) != vendorLength)
+                        return IMetaDataIO.ReadStatus.KO;
 
-                var vendorString = Encoding.UTF8.GetString(span).Trim();
-                if (vendorString.Length > 0)
-                    SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
+                    var vendorString = Encoding.UTF8.GetString(span).Trim();
+                    if (vendorString.Length > 0)
+                        SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
+                }
             }
 
             var userCommentListLength = source.ReadInt32();
