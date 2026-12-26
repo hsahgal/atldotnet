@@ -15,6 +15,31 @@ namespace ATL
         /// Read a C style zero terminated string.
         /// </summary>
         /// <param name="data">The span from which to read.</param>
+        /// <param name="length">Length of the string read</param>
+        /// <param name="encoding">Optional encoding of the string</param>
+        /// <returns></returns>
+        public static string ReadStringZ(this ReadOnlySpan<byte> data, out int length, Encoding? encoding = null)
+        {
+            encoding ??= Encoding.UTF8;
+
+            length = data.Length;
+            var idx = data.IndexOf((byte)0);
+            if (idx != -1)
+            {
+                length = idx;
+            }
+
+            // no point making an expensive call
+            if (length == 0) return "";
+
+            var slice = data.Slice(0, length);
+            return encoding.GetString(slice);
+        }
+
+        /// <summary>
+        /// Read a C style zero terminated string.
+        /// </summary>
+        /// <param name="data">The span from which to read.</param>
         /// <param name="start">The starting index</param>
         /// <param name="length">Length of the string</param>
         /// <param name="encoding">Optional encoding of the string</param>
@@ -30,7 +55,7 @@ namespace ATL
                 length = idx;
             }
 
-            // no pint making an expensive call
+            // no point making an expensive call
             if (length == 0) return "";
 
             slice = slice.Slice(0, length);
